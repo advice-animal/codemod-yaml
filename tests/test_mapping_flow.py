@@ -7,6 +7,23 @@ def test_simple_mapping():
     assert stream.text == b"{x: \"zzz\", z: 'foo'}\n"
 
 
+def test_mapping_views_follow_edits():
+    stream = parse_str("config: {a: 1, b: 2}\n")
+    mapping = stream["config"]
+    items = mapping.items()
+    values = mapping.values()
+    assert list(items) == [("a", 1), ("b", 2)]
+    assert list(values) == [1, 2]
+    assert stream.text == b"config: {a: 1, b: 2}\n"
+
+    mapping["a"] = 3
+    mapping["c"] = 4
+    del mapping["b"]
+    assert list(items) == [("a", 3), ("c", 4)]
+    assert list(values) == [3, 4]
+    assert stream.text == b'config: {a: 3, "c": 4}\n'
+
+
 def test_template_key():
     stream = parse_str("""\
 replicas: {{ replicas }: null}

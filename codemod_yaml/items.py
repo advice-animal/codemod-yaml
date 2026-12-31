@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 import enum
 import re
+from collections.abc import ItemsView, ValuesView
 
 from typing import (
     Any,
@@ -706,8 +707,8 @@ class Mapping(dict[Item, Item], BlockItem):
             raise NotImplementedError
 
     def children(self) -> Iterator[Item]:
-        for v in self.values():
-            yield v
+        # Internal traversal needs the pairs, including their keys and style.
+        yield from dict.values(self)
 
     def anneal(self, initial: bool = True) -> None:
         if self._annealed:
@@ -716,7 +717,7 @@ class Mapping(dict[Item, Item], BlockItem):
         if initial and self._stream:
             self._stream.edit(self, self)
 
-        for item in self.values():
+        for item in self.children():
             item.anneal(initial=False)
 
         self._annealed = True
@@ -749,6 +750,13 @@ class Mapping(dict[Item, Item], BlockItem):
 
     def __getitem__(self, key: Any) -> Item:
         return dict.__getitem__(self, item(key)).value  # type: ignore[attr-defined, no-any-return]
+
+    # The ABC views use __getitem__ instead of exposing the stored pairs.
+    def items(self) -> ItemsView[Item, Item]:  # type: ignore[override]
+        return ItemsView(self)
+
+    def values(self) -> ValuesView[Item]:  # type: ignore[override]
+        return ValuesView(self)
 
     def __setitem__(self, key: Any, value: Any) -> None:
         key = item(key)
