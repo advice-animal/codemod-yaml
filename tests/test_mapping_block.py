@@ -205,6 +205,19 @@ e: f
     )
 
 
+def test_mapping_views_expose_editable_values():
+    source = "config:\n  service:\n    replicas: 1\n    tier: primary  # keep\n"
+    stream = parse_str(source)
+    mapping = stream["config"]
+    key, service = next(iter(mapping.items()))
+    assert key == "service"
+    assert service is mapping[key]
+    assert next(iter(mapping.values())) is service
+
+    service["replicas"] = 2
+    assert stream.text == source.replace("replicas: 1", "replicas: 2").encode()
+
+
 def test_delitem_missing_key_no_state_corruption():
     import pytest
     stream = parse_str("a: 1\nb: 2\n")
